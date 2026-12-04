@@ -24,7 +24,7 @@ jobs:
         run: curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
 
       - name: Test core before installing GDAL
-        run: atlas-run tests ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex
+        run: atlas-run tests ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
 
       - name: Install GDAL
         uses: mamba-org/setup-micromamba@v2
@@ -34,9 +34,9 @@ jobs:
             -c conda-forge
             libgdal-core=3.13.3
 
-      - name: Install dependencies
+      - name: Install dependencies with the Pixie feature
         shell: micromamba-shell {0}
-        run: atlas install
+        run: atlas install --feature=pixie
 
       - uses: actions/setup-node@v4
         with:
@@ -71,8 +71,8 @@ jobs:
           atlas-run tests gdal_runtime -- -d:gdalRuntime
 
       - name: Test standalone mapping on JavaScript
-        run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex
+        run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
 
       - name: Compile examples
         shell: micromamba-shell {0}
-        run: atlas-run tests --compile-only examples/all_compile.nim
+        run: atlas-run tests --compile-only examples/all_compile.nim examples/analyte_map.nim examples/render_pixie.nim

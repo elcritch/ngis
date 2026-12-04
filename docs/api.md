@@ -34,15 +34,14 @@ For hatching, supply a per-cell `openArray[bool]` and `style = initHatchStyle(pe
 Pixie can encode the resulting buffer directly:
 
 ```nim
-import pixie/fileformats/png
+import ngis/pixie
 
 # lookup and colors were prepared above; reuse pixels for each layer.
-var pixels = lookup.colorize(colors)
-writeFile("map.png", encodePng(lookup.width, lookup.height, 4,
-  addr pixels[0], pixels.len * sizeof(Rgba8)))
+let pixels = lookup.colorize(colors)
+writeFile("map.png", encodePng(pixels, lookup.width, lookup.height))
 ```
 
-Add Pixie to the application's `.nimble` dependencies and run `atlas install`. ngis itself has no image-library dependency. The complete [Pixie example](../examples/render_pixie.nim) includes layout and color construction. `rasterizeMask(geometry, layout)` is also available separately, returning row-major 0/1 bytes; `allTouched = true` includes intersected edge pixels.
+Enable the optional `pixie` feature with `atlas install --feature=pixie` in this repository or `atlas install --feature=ngis.pixie` in a consuming project. The complete [Pixie example](../examples/render_pixie.nim) includes layout and color construction. `rasterizeMask(geometry, layout)` returns row-major 0/1 bytes. Set `allTouched = true` to include intersected edge pixels. For numeric bands and GeoTIFF export, see the [analyte maps guide](analyte_maps.md).
 
 Lookup construction defaults to one warp computation thread and 32 MiB of warp working memory, without changing process-wide GDAL settings. Override `threadCount` and `memoryLimitMiB` as needed. Pass `coordinateOperation` to freeze a PROJ pipeline across installations; include any axis swaps required by that pipeline. Recompute the lookup when source layout, output layout, clipping geometry, or coordinate operation changes. Per-layer colors, validity alpha and hatching can change freely.
 

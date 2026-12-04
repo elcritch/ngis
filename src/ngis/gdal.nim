@@ -13,16 +13,17 @@ import
   ./gdal/[
     runtime, datasets, datasetops, drivers, raster, rasterio, rasterextras, vector,
     features, geometryops, vectorextras, spatialrefs, coordinates, schemadomains,
-    multidim, arrayops, gridding, operations, processing, rendering, utilities,
-    algorithms, asyncio, advanced, cpl, vsi, memory, plugins, progress, processes,
-    networks,
+    multidim, arrayops, gridding, operations, processing, rendering, surfaces,
+    utilities, algorithms, asyncio, advanced, cpl, vsi, memory, plugins, progress,
+    processes, networks,
   ]
 import ./api
 export
   datasets, datasetops, drivers, raster, rasterio, rasterextras, vector, features,
   geometryops, vectorextras, spatialrefs, coordinates, schemadomains, multidim,
-  arrayops, gridding, operations, processing, rendering, utilities, algorithms, asyncio,
-  advanced, cpl, vsi, memory, plugins, progress, processes, networks
+  arrayops, gridding, operations, processing, rendering, surfaces, utilities,
+  algorithms, asyncio, advanced, cpl, vsi, memory, plugins, progress, processes,
+  networks
 export runtime except registerGdalImports
 
 export api

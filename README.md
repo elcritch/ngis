@@ -60,7 +60,11 @@ lookup.colorize(colors, pixels) # Reuse storage for another layer's colors.
 
 `initRasterLookup` uses exact nearest-neighbor reprojection. Pass `clip = boundary` with geometry already in the target CRS to retain holes and disconnected parts at output resolution. Set `sourceRows = RasterRowOrder.bottomUp` for analytical grids whose row zero is at the southern edge. `colorize` accepts per-cell hatch flags and an `initHatchStyle` value.
 
-The output is contiguous straight RGBA, ready for Pixie's `encodePng` or another encoder. Pixie is an optional application dependency; see the complete [PNG example](examples/render_pixie.nim) and [rendering API guide](docs/api.md#map-rendering).
+The output is contiguous straight RGBA. Resolve the optional Pixie dependency with `atlas install --feature=pixie`, then import `ngis/pixie` to call `encodePng`. See the [PNG example](examples/render_pixie.nim) and [rendering API guide](docs/api.md#map-rendering).
+
+## Analyte maps
+
+Interpolate projected samples once, save the numeric result as a GeoTIFF, then render styled PNGs from requested windows. `initInterpolator` supports local IDW, nearest neighbor, and ordinary kriging. `crossValidate` scores held-out locations or spatial blocks. Build fixed, logarithmic, percentile, diverging, or threshold color scales and reuse them across previews. See the [analyte map example](examples/analyte_map.nim) and [workflow guide](docs/analyte_maps.md).
 
 ## GPS and local mapping
 

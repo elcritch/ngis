@@ -1,8 +1,8 @@
-## Optional example: add Pixie to the application's Atlas dependencies.
+## Optional example: resolve dependencies with `atlas install --feature=pixie`.
 ## Run with `nim r -d:release render_pixie.nim [output.png]`.
 import std/os
 import ngis/gdal
-import pixie/fileformats/png
+import ngis/pixie
 
 let source = initRasterLayout(2, 2, initBounds(10, 40, 12, 42), "EPSG:4326")
 let target = initRasterLayout(512, 512, initBounds(9.9, 39.9, 12.1, 42.1), "EPSG:4326")
@@ -16,10 +16,7 @@ let colors = [
 ]
 var pixels = lookup.colorize(colors)
 let output = (if paramCount() > 0: paramStr(1) else: "map.png")
-writeFile(
-  output,
-  encodePng(lookup.width, lookup.height, 4, addr pixels[0], pixels.len * sizeof(Rgba8)),
-)
+writeFile(output, encodePng(pixels, lookup.width, lookup.height))
 
 # For further layers, reuse both lookup and storage:
 lookup.colorize(
