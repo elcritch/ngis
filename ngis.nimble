@@ -9,6 +9,9 @@ requires "nim >= 2.2.0"
 feature "runtime":
   discard
 
+feature "static":
+  discard
+
 feature "pixie":
   requires "pixie >= 6.1.0"
 

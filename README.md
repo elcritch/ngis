@@ -26,6 +26,10 @@ except GdalLoadError as error:
 
 `isGdalLoaded()` reports whether loading succeeded. Failed loads can be retried; a successful load remains in use for the process lifetime. Optional symbols missing from the library remain nil, so check them before calling. Explicit loading controls runtime availability; building the GDAL backend still requires GDAL development headers. See [binding generation and checks](docs/bindings.md) for details.
 
+### Static GDAL
+
+Run `atlas install --feature=static` in this repository, or `atlas install --feature=ngis.static` in a consuming project. On macOS and Linux, the first build that imports `ngis/gdal` downloads the pinned GDAL source, verifies its checksum, and builds and caches `libgdal.a`. Install CMake, a C/C++ toolchain, and the PROJ development package before compiling. To combine static GDAL with PNG encoding, also enable the `pixie` feature. See the [static build guide](docs/static_gdal.md) for the driver profile, custom archives, and distribution details.
+
 ## Raster quick start
 
 ```nim

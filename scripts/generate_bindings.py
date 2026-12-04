@@ -284,7 +284,7 @@ else:
     CPL_FRMT_GB_WITHOUT_PREFIX* = "ll"
 '''
         enum_ops = "\n".join("proc `==`*(a, b: " + identifier(name) + "): bool {.borrow.}\nproc `$`*(value: " + identifier(name) + "): string {.borrow.}" for name in enum_aliases)
-        output=banner+platform_types+"type\n"+"\n".join(system_types+declarations)+"\n\n"+enum_ops+"\n\nconst\n"+"\n".join("  "+identifier(n)+"* = "+v for n,v in sorted(constants.items()))+"\n\ngdalImports:\n"+"\n".join("  "+f["nim"] for f in functions.values())+"\n\nwhen not gdalRuntimeEnabled:\n  try:\n    loadGdal()\n  except GdalLoadError:\n    discard\n"
+        output=banner+platform_types+"type\n"+"\n".join(system_types+declarations)+"\n\n"+enum_ops+"\n\nconst\n"+"\n".join("  "+identifier(n)+"* = "+v for n,v in sorted(constants.items()))+"\n\ngdalImports:\n"+"\n".join("  "+f["nim"] for f in functions.values())+"\n\nwhen not (gdalRuntimeEnabled or gdalStaticEnabled):\n  try:\n    loadGdal()\n  except GdalLoadError:\n    discard\n"
         dest=ROOT/"src/ngis/gdal/api"
         (dest/"bindings.nim").write_text(output)
         macro_coverage = {}
