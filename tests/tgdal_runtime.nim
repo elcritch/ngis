@@ -1,11 +1,24 @@
 ## Exercise explicit runtime loading without letting failures poison a retry.
-import std/[os, osproc, tempfiles, unittest]
+import std/unittest
 import ngis/gdal/api
 
-const expectMissing {.booldefine.} = false
+when not gdalStaticEnabled:
+  import std/[os, osproc, tempfiles]
+  const expectMissing {.booldefine.} = false
 
-when defined(gdalRuntime) or defined(feature.ngis.runtime) or
-    defined(features.ngis.runtime):
+when gdalStaticEnabled:
+  suite "static GDAL library":
+    test "raw procedures are linked and available from startup":
+      check not gdalRuntimeEnabled
+      check isGdalLoaded()
+      check gdalLibraryPath() == ""
+      loadGdal()
+      check ($GDALVersionInfo("RELEASE_NAME")).len > 0
+      GDALAllRegister()
+      check GDALGetDriverByName("MEM") != nil
+      expect ValueError:
+        loadGdal("another-gdal-library")
+elif gdalRuntimeEnabled:
   import std/dynlib
 
   suite "runtime GDAL library":
@@ -115,59 +128,60 @@ else:
         check GDALVersionInfo != nil
         check ($GDALVersionInfo("RELEASE_NAME")).len > 0
 
-suite "isolated GDAL loading":
-  test "optional symbols remain nil in a minimal library":
-    let tempDir = createTempDir("ngis-gdal-runtime-", "")
-    defer:
-      removeDir(tempDir)
-    let fixtures = currentSourcePath().parentDir / "fixtures"
-    let stubName =
-      when defined(windows):
-        "gdalstub.dll"
-      elif defined(macosx):
-        "gdalstub.dylib"
-      else:
-        "gdalstub.so"
-    let stub = tempDir / stubName
-    let child = tempDir / changeFileExt("gdalchild", ExeExt)
-    let src = currentSourcePath().parentDir.parentDir / "src"
-    let buildStub =
-      "nim c --hints:off --app:lib --out:" & quoteShell(stub) & " " &
-      quoteShell(fixtures / "gdal_runtime_stub.nim")
-    let (stubOutput, stubCode) = execCmdEx(buildStub)
-    checkpoint stubOutput
-    require stubCode == 0
-    let buildChild =
-      "nim c --hints:off -d:gdalRuntime --path:" & quoteShell(src) & " --out:" &
-      quoteShell(child) & " " & quoteShell(fixtures / "gdal_runtime_child.nim")
-    let (childOutput, childCode) = execCmdEx(buildChild)
-    checkpoint childOutput
-    require childCode == 0
-    let (output, code) = execCmdEx(quoteShell(child) & " stub " & quoteShell(stub))
-    checkpoint output
-    check code == 0
-
-  test "missing automatic library permits safe cleanup and explicit recovery":
-    let path =
-      if gdalLibraryPath().len > 0:
-        gdalLibraryPath()
-      else:
-        getEnv("GDAL_TEST_LIBRARY_PATH")
-    if path.len > 0:
-      let tempDir = createTempDir("ngis-gdal-recovery-", "")
+when not gdalStaticEnabled:
+  suite "isolated GDAL loading":
+    test "optional symbols remain nil in a minimal library":
+      let tempDir = createTempDir("ngis-gdal-runtime-", "")
       defer:
         removeDir(tempDir)
       let fixtures = currentSourcePath().parentDir / "fixtures"
+      let stubName =
+        when defined(windows):
+          "gdalstub.dll"
+        elif defined(macosx):
+          "gdalstub.dylib"
+        else:
+          "gdalstub.so"
+      let stub = tempDir / stubName
       let child = tempDir / changeFileExt("gdalchild", ExeExt)
       let src = currentSourcePath().parentDir.parentDir / "src"
-      let build =
-        "nim c --hints:off -d:gdalLib=missing-ngis-gdal-library --path:" &
-        quoteShell(src) & " --out:" & quoteShell(child) & " " &
-        quoteShell(fixtures / "gdal_runtime_child.nim")
-      let (buildOutput, buildCode) = execCmdEx(build)
-      checkpoint buildOutput
-      require buildCode == 0
-      let (output, code) =
-        execCmdEx(quoteShell(child) & " recovery " & quoteShell(path))
+      let buildStub =
+        "nim c --hints:off --app:lib --out:" & quoteShell(stub) & " " &
+        quoteShell(fixtures / "gdal_runtime_stub.nim")
+      let (stubOutput, stubCode) = execCmdEx(buildStub)
+      checkpoint stubOutput
+      require stubCode == 0
+      let buildChild =
+        "nim c --hints:off -d:gdalRuntime --path:" & quoteShell(src) & " --out:" &
+        quoteShell(child) & " " & quoteShell(fixtures / "gdal_runtime_child.nim")
+      let (childOutput, childCode) = execCmdEx(buildChild)
+      checkpoint childOutput
+      require childCode == 0
+      let (output, code) = execCmdEx(quoteShell(child) & " stub " & quoteShell(stub))
       checkpoint output
       check code == 0
+
+    test "missing automatic library permits safe cleanup and explicit recovery":
+      let path =
+        if gdalLibraryPath().len > 0:
+          gdalLibraryPath()
+        else:
+          getEnv("GDAL_TEST_LIBRARY_PATH")
+      if path.len > 0:
+        let tempDir = createTempDir("ngis-gdal-recovery-", "")
+        defer:
+          removeDir(tempDir)
+        let fixtures = currentSourcePath().parentDir / "fixtures"
+        let child = tempDir / changeFileExt("gdalchild", ExeExt)
+        let src = currentSourcePath().parentDir.parentDir / "src"
+        let build =
+          "nim c --hints:off -d:gdalLib=missing-ngis-gdal-library --path:" &
+          quoteShell(src) & " --out:" & quoteShell(child) & " " &
+          quoteShell(fixtures / "gdal_runtime_child.nim")
+        let (buildOutput, buildCode) = execCmdEx(build)
+        checkpoint buildOutput
+        require buildCode == 0
+        let (output, code) =
+          execCmdEx(quoteShell(child) & " recovery " & quoteShell(path))
+        checkpoint output
+        check code == 0

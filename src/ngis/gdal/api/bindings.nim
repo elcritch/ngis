@@ -12173,7 +12173,7 @@ gdalImports:
     densify_pts: cint,
   ): cint {.gdalCall, importc: "OCTTransformBounds", raises: [].}
 
-when not gdalRuntimeEnabled:
+when not (gdalRuntimeEnabled or gdalStaticEnabled):
   try:
     loadGdal()
   except GdalLoadError:

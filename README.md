@@ -26,6 +26,10 @@ except GdalLoadError as error:
 
 `isGdalLoaded()` reports whether loading succeeded. Failed loads can be retried; a successful load remains in use for the process lifetime. Optional symbols missing from the library remain nil, so check them before calling. Explicit loading controls runtime availability; building the GDAL backend still requires GDAL development headers. See [binding generation and checks](docs/bindings.md) for details.
 
+### Static GDAL
+
+Run `atlas install --feature=static` in this repository, or `atlas install --feature=ngis.static` in a consuming project. On macOS and Linux, the first build that imports `ngis/gdal` downloads the pinned GDAL source, verifies its checksum, and builds and caches `libgdal.a`. Install CMake, a C/C++ toolchain, and the PROJ development package before compiling. To combine static GDAL with PNG encoding, also enable the `pixie` feature. See the [static build guide](docs/static_gdal.md) for the driver profile, custom archives, and distribution details.
+
 ## Raster quick start
 
 ```nim
@@ -60,7 +64,11 @@ lookup.colorize(colors, pixels) # Reuse storage for another layer's colors.
 
 `initRasterLookup` uses exact nearest-neighbor reprojection. Pass `clip = boundary` with geometry already in the target CRS to retain holes and disconnected parts at output resolution. Set `sourceRows = RasterRowOrder.bottomUp` for analytical grids whose row zero is at the southern edge. `colorize` accepts per-cell hatch flags and an `initHatchStyle` value.
 
-The output is contiguous straight RGBA, ready for Pixie's `encodePng` or another encoder. Pixie is an optional application dependency; see the complete [PNG example](examples/render_pixie.nim) and [rendering API guide](docs/api.md#map-rendering).
+The output is contiguous straight RGBA. Resolve the optional Pixie dependency with `atlas install --feature=pixie`, then import `ngis/pixie` to call `encodePng`. See the [PNG example](examples/render_pixie.nim) and [rendering API guide](docs/api.md#map-rendering).
+
+## Analyte maps
+
+Interpolate projected samples once, save the numeric result as a GeoTIFF, then render styled PNGs from requested windows. `initInterpolator` supports local IDW, nearest neighbor, and ordinary kriging. `crossValidate` scores held-out locations or spatial blocks. Build fixed, logarithmic, percentile, diverging, or threshold color scales and reuse them across previews. See the [analyte map example](examples/analyte_map.nim) and [workflow guide](docs/analyte_maps.md).
 
 ## GPS and local mapping
 

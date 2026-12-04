@@ -24,7 +24,7 @@ jobs:
         run: curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
 
       - name: Test core before installing GDAL
-        run: atlas-run tests ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex
+        run: atlas-run tests ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
 
       - name: Install GDAL
         uses: mamba-org/setup-micromamba@v2
@@ -34,9 +34,9 @@ jobs:
             -c conda-forge
             libgdal-core=3.13.3
 
-      - name: Install dependencies
+      - name: Install dependencies with the Pixie feature
         shell: micromamba-shell {0}
-        run: atlas install
+        run: atlas install --feature=pixie
 
       - uses: actions/setup-node@v4
         with:
@@ -71,8 +71,41 @@ jobs:
           atlas-run tests gdal_runtime -- -d:gdalRuntime
 
       - name: Test standalone mapping on JavaScript
-        run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex
+        run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
 
       - name: Compile examples
         shell: micromamba-shell {0}
-        run: atlas-run tests --compile-only examples/all_compile.nim
+        run: atlas-run tests --compile-only examples/all_compile.nim examples/analyte_map.nim examples/render_pixie.nim
+
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: '2.2.10'
+
+      - name: Add Atlas to PATH
+        run: echo "$HOME/.nimble/bin" >> "$GITHUB_PATH"
+
+      - name: Install build tools and PROJ
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake ninja-build libproj-dev
+          curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ngis/gdal
+          key: gdal-static-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_gdal.cmake') }}
+
+      - name: Build and test static GDAL
+        run: |
+          atlas install --feature=static
+          atlas-run tests gdal_runtime surfaces
+          binary=deps/.nimcache/tests/tgdal_runtime/tgdal_runtime
+          nm --defined-only "$binary" | awk '$3 == "GDALVersionInfo" {found=1} END {exit !found}'
+          if readelf -d "$binary" | grep -E 'NEEDED.*libgdal'; then
+            exit 1
+          fi

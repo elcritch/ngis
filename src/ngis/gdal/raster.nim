@@ -147,6 +147,19 @@ proc `noData=`*(band: RasterBand, value: Option[float64]) =
   if status != CE_None:
     raise gdalError("could not change raster nodata value")
 
+proc units*(band: RasterBand): string =
+  ## Read the band measurement units. An empty string means unspecified.
+  let value = GDALGetRasterUnitType(band.rawHandle)
+  if value != nil:
+    result = $value
+
+proc `units=`*(band: RasterBand, value: string) =
+  ## Assign measurement units without changing stored values.
+  if '\0' in value:
+    raise newException(ValueError, "raster units contain a NUL byte")
+  if GDALSetRasterUnitType(band.rawHandle, value.cstring) != CE_None:
+    raise gdalError("could not set raster units")
+
 proc metadata*(band: RasterBand, name: string, domain = ""): Option[string] =
   let value = GDALGetMetadataItem(rawHandle(band), name.cstring, domain.cstring)
   if value == nil:

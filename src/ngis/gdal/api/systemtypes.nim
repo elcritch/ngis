@@ -1,6 +1,8 @@
 ## Native system buffers used by VSI. Imported types use the platform headers'
 ## layout; their fields can be read after VSIStat and VSIStatL.
-when not defined(windows):
+from ../runtime import gdalStaticEnabled
+
+when not defined(windows) and not gdalStaticEnabled:
   import std/strutils
   const nativeGdalCflags = staticExec("gdal-config --cflags 2>/dev/null || true").strip
   when nativeGdalCflags.len > 0:
