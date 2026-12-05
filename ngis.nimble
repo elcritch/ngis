@@ -12,6 +12,12 @@ feature "runtime":
 feature "static":
   discard
 
+feature "http":
+  discard
+
+feature "geoparquet":
+  discard
+
 feature "pixie":
   requires "pixie >= 6.1.0"
 
