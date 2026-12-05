@@ -3,6 +3,10 @@ import ngis/gdal
 import ngis/gdal/api
 
 suite "GeoParquet point observations":
+  when gdalRuntimeEnabled:
+    doAssert not hasGeoParquet()
+    loadGdal()
+
   test "writes Zstandard row groups and preserves 13,000 readings for IDW":
     when defined(gdalGeoParquet) or defined(feature.ngis.geoparquet) or
         defined(features.ngis.geoparquet):
