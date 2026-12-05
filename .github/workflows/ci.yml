@@ -70,7 +70,8 @@ jobs:
         shell: micromamba-shell {0}
         run: |
           export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          atlas-run tests gdal_runtime -- -d:gdalRuntime
+          export GDAL_DRIVER_PATH="$CONDA_PREFIX/lib/gdalplugins"
+          atlas-run tests gdal_runtime geoparquet -- -d:gdalRuntime
 
       - name: Test standalone mapping on JavaScript
         run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
