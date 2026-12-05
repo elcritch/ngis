@@ -89,21 +89,21 @@ jobs:
       - name: Add Atlas to PATH
         run: echo "$HOME/.nimble/bin" >> "$GITHUB_PATH"
 
-      - name: Install build tools and PROJ
+      - name: Install build tools, PROJ and libcurl
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y cmake ninja-build libproj-dev
+          sudo apt-get install -y cmake ninja-build libproj-dev libcurl4-openssl-dev
           curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
 
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ngis/gdal
-          key: gdal-static-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_gdal.cmake') }}
+          key: gdal-static-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_gdal.cmake') }}
 
       - name: Build and test static GDAL
         run: |
-          atlas install --feature=static
-          atlas-run tests gdal_runtime surfaces
+          atlas install --feature=static --feature=http
+          atlas-run tests gdal_runtime surfaces remote_raster -- -d:expectHttpZarr
           binary=deps/.nimcache/tests/tgdal_runtime/tgdal_runtime
           nm --defined-only "$binary" | awk '$3 == "GDALVersionInfo" {found=1} END {exit !found}'
           if readelf -d "$binary" | grep -E 'NEEDED.*libgdal'; then

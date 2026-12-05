@@ -21,16 +21,20 @@ else:
     else:
       getCacheDir() / "ngis" / "gdal"
   const script = currentSourcePath().parentDir / "build_static_gdal.cmake"
+  const withHttp =
+    defined(gdalStaticHttp) or defined(feature.ngis.http) or defined(features.ngis.http)
   const provision = gorgeEx(
     "cmake " & quoteShell("-DNGIS_GDAL_CACHE=" & cacheRoot) & " " &
-      quoteShell("-DNGIS_GDAL_TARGET=" & hostOS & "-" & hostCPU) & " -P " &
+      quoteShell("-DNGIS_GDAL_TARGET=" & hostOS & "-" & hostCPU) &
+      (if withHttp: " -DNGIS_GDAL_HTTP=ON" else: " -DNGIS_GDAL_HTTP=OFF") & " -P " &
       quoteShell(script)
   )
   when provision.exitCode != 0:
     {.
       error:
         "Could not build static GDAL. Install CMake, a C/C++ toolchain and PROJ " &
-        "development files, or supply -d:gdalStaticLib.\n" & provision.output
+        "development files (also libcurl development files with the http feature), " &
+        "or supply -d:gdalStaticLib.\n" & provision.output
     .}
   const prefix = provision.output.strip
   const archive = prefix / "lib" / "libgdal.a"

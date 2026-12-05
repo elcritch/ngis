@@ -70,6 +70,8 @@ The output is contiguous straight RGBA. Resolve the optional Pixie dependency wi
 
 Interpolate projected samples once, save the numeric result as a GeoTIFF, then render styled PNGs from requested windows. `initInterpolator` supports local IDW, nearest neighbor, and ordinary kriging. `crossValidate` scores held-out locations or spatial blocks. Build fixed, logarithmic, percentile, diverging, or threshold color scales and reuse them across previews. See the [analyte map example](examples/analyte_map.nim) and [workflow guide](docs/analyte_maps.md).
 
+Use `openRemoteRaster` to read windows from HTTP-hosted rasters, including COGs. Use Zarr for chunked stores with named arrays and dimensions such as time, Y, and X. See [remote raster windows and Zarr](docs/remote_rasters.md).
+
 ## GPS and local mapping
 
 Use `ngis/mapping` for standard-library-only tools on native Nim or JavaScript:

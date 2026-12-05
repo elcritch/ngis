@@ -4,6 +4,9 @@ set(version "3.13.3")
 set(sha256 "a3348c2102dd91962290007d7c293b467bb1b0cd89f086f24bb97b9b653a9804")
 file(SHA256 "${CMAKE_SCRIPT_MODE_FILE}" profile)
 string(SUBSTRING "${profile}" 0 12 profile)
+if(NGIS_GDAL_HTTP)
+  string(APPEND profile "-http")
+endif()
 get_filename_component(cache "${NGIS_GDAL_CACHE}/${NGIS_GDAL_TARGET}/${version}-${profile}" ABSOLUTE)
 set(prefix "${cache}/install")
 set(source "${cache}/gdal-${version}")
@@ -57,7 +60,8 @@ if(NOT EXISTS "${cache}/complete" OR NOT EXISTS "${prefix}/lib/libgdal.a"
     -DBUILD_PYTHON_BINDINGS=OFF -DBUILD_JAVA_BINDINGS=OFF -DBUILD_CSHARP_BINDINGS=OFF
     -DGDAL_USE_EXTERNAL_LIBS=OFF -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF
     -DOGR_BUILD_OPTIONAL_DRIVERS=OFF -DGDAL_ENABLE_DRIVER_GTIFF=ON
-    -DGDAL_ENABLE_DRIVER_PNG=ON -DGDAL_ENABLE_DRIVER_JPEG=ON)
+    -DGDAL_ENABLE_DRIVER_PNG=ON -DGDAL_ENABLE_DRIVER_JPEG=ON
+    -DGDAL_ENABLE_DRIVER_ZARR=ON "-DGDAL_USE_CURL=${NGIS_GDAL_HTTP}")
 
   set(parallel)
   if(NOT DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL})

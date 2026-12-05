@@ -8,7 +8,9 @@ On Linux and macOS, the first static GDAL compilation downloads the official GDA
 
 Subsequent builds reuse the installed archive in the platform's user cache under `ngis/gdal`. Use `-d:gdalStaticBuildDir=/path/to/cache` to select a different cache root. Builds sharing a cache wait for its current build. On failure, the compiler reports the path to the configure, build, or install log. An interrupted build can resume when you compile again.
 
-The bundled build includes the built-in MEM, VRT and GeoJSON drivers and enables GeoTIFF/COG, PNG, and JPEG. It uses GDAL's internal codec libraries where applicable and links to the installed PROJ library. Linking GDAL into the executable can still leave shared dependencies such as PROJ or the C++ standard library. If deploying to a machine without the build's data directories, provide the GDAL and PROJ data needed by your operations with `GDAL_DATA` and `PROJ_DATA`.
+The bundled build includes MEM, VRT, GeoJSON, GeoTIFF/COG, PNG, JPEG, and Zarr. It uses GDAL's internal codec libraries where applicable and links to the installed PROJ library. Linking GDAL into the executable can still leave shared dependencies such as PROJ or the C++ standard library. If deploying to a machine without the build's data directories, provide the GDAL and PROJ data needed by your operations with `GDAL_DATA` and `PROJ_DATA`.
+
+For HTTP range reads and HTTP-hosted Zarr, install libcurl development files and enable `atlas install --feature=static --feature=http`. In a consuming project use `--feature=ngis.static --feature=ngis.http`. `-d:gdalStaticHttp` selects the same build with compiler switches. The HTTP archive is cached separately and can link to the installed shared libcurl. See the [remote raster guide](remote_rasters.md).
 
 ## Custom archive
 

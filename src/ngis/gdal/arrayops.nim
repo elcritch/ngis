@@ -1,6 +1,7 @@
 ## GDAL multidimensional I/O using shared array and slice values.
 import ./[api, multidim]
 import ../arrayops as arrayvalues
+import ../raster as rastervalues
 export arrayvalues
 
 proc hasKey*(group: Group, name: string): bool =
@@ -50,9 +51,13 @@ proc primitiveType(T: typedesc): GDALDataType =
     {.error: "unsupported multidimensional element type".}
 
 proc createArray*[T](
-    group: Group, name: string, dims: openArray[Dimension], elementType: typedesc[T]
+    group: Group,
+    name: string,
+    dims: openArray[Dimension],
+    elementType: typedesc[T],
+    options: openArray[string] = [],
 ): MDArray =
-  group.createArray(name, dims, numericType(primitiveType(T)))
+  group.createArray(name, dims, numericType(primitiveType(T)), options)
 
 proc read*[T](array: MDArray, slice: ArraySlice, elementType: typedesc[T]): seq[T] =
   array.readSlab(slice.start, slice.count, T)
@@ -67,6 +72,27 @@ proc readArrayData*[T](
     array: MDArray, slice: ArraySlice, elementType: typedesc[T]
 ): ArrayData[T] =
   initArrayData(slice.count, array.read(slice, T))
+
+proc readGrid*[T](
+    array: MDArray, window: RasterWindow, indices: openArray[uint64] = []
+): RasterGrid[T] =
+  ## Read a spatial window when the last two dimensions are ordered Y, X.
+  ## Supply one zero-based index for each preceding dimension, in array order.
+  ## The driver reads only the hyperslab needed for the requested window.
+  if window.x < 0 or window.y < 0 or window.width <= 0 or window.height <= 0:
+    raise newException(ValueError, "invalid multidimensional raster window")
+  let rank = int(GDALMDArrayGetDimensionCount(array.rawHandle))
+  if rank < 2 or indices.len != rank - 2:
+    raise
+      newException(ValueError, "one index is needed for each dimension before Y and X")
+  var starts = @indices
+  var counts = newSeq[uint64](indices.len)
+  for count in counts.mitems:
+    count = 1
+  starts.add [uint64(window.y), uint64(window.x)]
+  counts.add [uint64(window.height), uint64(window.width)]
+  result =
+    initRasterGrid(window.width, window.height, array.readSlab(starts, counts, T))
 
 proc write*[T](array: MDArray, data: ArrayData[T]) =
   if array.shape != data.shape or arrayElementCount(data.shape) != data.len:
