@@ -92,23 +92,27 @@ jobs:
       - name: Add Atlas to PATH
         run: echo "$HOME/.nimble/bin" >> "$GITHUB_PATH"
 
-      - name: Install build tools, PROJ and libcurl
+      - name: Install build tools, PROJ, libcurl, and Zstandard
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y cmake ninja-build libproj-dev libcurl4-openssl-dev
+          sudo apt-get install -y cmake ninja-build libproj-dev libcurl4-openssl-dev libzstd-dev
           curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
 
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ngis/gdal
-          key: gdal-static-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_gdal.cmake') }}
+          path: |
+            ~/.cache/ngis/gdal/*/*/complete
+            ~/.cache/ngis/gdal/*/*/install
+          key: gdal-static-geoparquet-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_*.cmake') }}
 
-      - name: Build and test static GDAL
+      - name: Build and test static GDAL with GeoParquet
         run: |
-          atlas install --feature=static --feature=http
-          atlas-run tests gdal_runtime surfaces remote_raster -- -d:expectHttpZarr
-          binary=deps/.nimcache/tests/tgdal_runtime/tgdal_runtime
+          atlas install --feature=static --feature=http --feature=geoparquet
+          atlas-run tests gdal_runtime surfaces remote_raster geoparquet -- -d:expectHttpZarr
+          binary=deps/.nimcache/tests/tgeoparquet/tgeoparquet
           nm --defined-only "$binary" | awk '$3 == "GDALVersionInfo" {found=1} END {exit !found}'
-          if readelf -d "$binary" | grep -E 'NEEDED.*libgdal'; then
+          dependencies=$(readelf -d "$binary")
+          if grep -E 'NEEDED.*lib(gdal|arrow|parquet)\.so' <<< "$dependencies"; then
             exit 1
           fi
+          grep -E 'NEEDED.*libzstd\.so' <<< "$dependencies"

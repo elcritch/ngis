@@ -22,7 +22,9 @@ atlas install --feature=static --feature=geoparquet
 
 In a consuming project, use `--feature=ngis.static --feature=ngis.geoparquet`. The equivalent compiler switches are `-d:gdalStatic -d:gdalGeoParquet`. Add the `http` feature to the same build to read through GDAL's HTTP filesystem.
 
-Install Apache Arrow C++ and Parquet development packages with their static libraries, CMake package files, and Zstandard codec enabled. On macOS, Homebrew's `apache-arrow` package supplies them. If CMake cannot locate the packages, add their installation prefix to `CMAKE_PREFIX_PATH`. The bootstrap builds GDAL and uses the installed Arrow and Parquet archives. Codec libraries and other transitive dependencies may remain shared. For custom builds, supply the archives and their transitive libraries in `gdalStaticDeps` together with the GDAL archive and headers.
+The first build downloads the official Apache Arrow 26.0.1 source release, verifies its SHA-256 digest, and builds static Arrow C++ and Parquet libraries before building GDAL. Install CMake 3.26 or newer and the system Zstandard development package (`libzstd-dev` on Debian or Ubuntu, `zstd` on macOS with Homebrew). Set `CMAKE_PREFIX_PATH` if Zstandard is installed outside CMake's default search paths.
+
+The Arrow and Parquet archives are cached and reused across the GeoParquet profiles. The build supports Zstandard, Snappy, gzip, LZ4, and Brotli. Zstandard is linked from the installed shared library. The first compilation takes longer while the native dependencies build, and the cache includes separate Arrow configure, build, and install logs. For custom builds, supply the archives and their transitive libraries in `gdalStaticDeps` together with the GDAL archive and headers.
 
 ## Custom archive
 

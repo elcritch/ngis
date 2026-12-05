@@ -36,7 +36,7 @@ else:
   when provision.exitCode != 0:
     const arrowHint =
       if withGeoParquet:
-        " For GeoParquet, also install static Apache Arrow and Parquet with Zstandard."
+        " For GeoParquet, install CMake 3.26 or newer and Zstandard development files."
       else:
         ""
     {.
