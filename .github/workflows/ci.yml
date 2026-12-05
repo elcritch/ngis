@@ -106,6 +106,7 @@ jobs:
           key: gdal-static-geoparquet-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_*.cmake') }}
 
       - name: Build and test static GDAL with GeoParquet
+        id: build_static
         run: |
           atlas install --feature=static --feature=http --feature=geoparquet
           atlas-run tests gdal_runtime surfaces remote_raster geoparquet -- -d:expectHttpZarr
@@ -116,3 +117,11 @@ jobs:
             exit 1
           fi
           grep -E 'NEEDED.*libzstd\.so' <<< "$dependencies"
+
+      - name: Show native build logs
+        if: failure() && steps.build_static.outcome == 'failure'
+        run: |
+          cache="$HOME/.cache/ngis/gdal"
+          if [ -d "$cache" ]; then
+            find "$cache" -maxdepth 3 -type f -name '*-*.log' -print -exec tail -n 100 {} \;
+          fi
