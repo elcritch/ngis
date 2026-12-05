@@ -50,12 +50,14 @@ proc close*(dataset: Dataset) =
     dataset.resource.handle = nil
     CPLErrorReset()
     let code = GDALFlushCache(handle)
-    let failure =
+    var failure =
       if code != CE_None:
         gdalError("could not close dataset")
       else:
         nil
     discard GDALReleaseDataset(handle)
+    if failure == nil and cuint(CPLGetLastErrorType()) >= cuint(CE_Failure):
+      failure = gdalError("could not finalize dataset")
     dataset.dependencies.setLen(0)
     if failure != nil:
       raise failure

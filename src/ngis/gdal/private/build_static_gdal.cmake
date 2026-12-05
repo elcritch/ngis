@@ -7,6 +7,9 @@ string(SUBSTRING "${profile}" 0 12 profile)
 if(NGIS_GDAL_HTTP)
   string(APPEND profile "-http")
 endif()
+if(NGIS_GDAL_GEOPARQUET)
+  string(APPEND profile "-geoparquet")
+endif()
 get_filename_component(cache "${NGIS_GDAL_CACHE}/${NGIS_GDAL_TARGET}/${version}-${profile}" ABSOLUTE)
 set(prefix "${cache}/install")
 set(source "${cache}/gdal-${version}")
@@ -54,6 +57,12 @@ if(NOT EXISTS "${cache}/complete" OR NOT EXISTS "${prefix}/lib/libgdal.a"
   if(ninja AND NOT DEFINED ENV{CMAKE_GENERATOR} AND NOT EXISTS "${build}/CMakeCache.txt")
     set(generator -G Ninja)
   endif()
+  set(geoparquet)
+  if(NGIS_GDAL_GEOPARQUET)
+    # Preserve the CMake-selected archives in gdal-config's linker flags.
+    list(APPEND geoparquet -DOGR_ENABLE_DRIVER_PARQUET=ON -DGDAL_USE_ARROW=ON
+      -DGDAL_USE_PARQUET=ON -DARROW_USE_STATIC_LIBRARIES=ON -DGDAL_SPLIT_EXPORTED_LIBS=OFF)
+  endif()
   run_step(configure "${CMAKE_COMMAND}" -S "${source}" -B "${build}" ${generator}
     "-DCMAKE_INSTALL_PREFIX=${prefix}" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release
     -DBUILD_SHARED_LIBS=OFF -DBUILD_APPS=OFF -DBUILD_TESTING=OFF
@@ -61,7 +70,7 @@ if(NOT EXISTS "${cache}/complete" OR NOT EXISTS "${prefix}/lib/libgdal.a"
     -DGDAL_USE_EXTERNAL_LIBS=OFF -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF
     -DOGR_BUILD_OPTIONAL_DRIVERS=OFF -DGDAL_ENABLE_DRIVER_GTIFF=ON
     -DGDAL_ENABLE_DRIVER_PNG=ON -DGDAL_ENABLE_DRIVER_JPEG=ON
-    -DGDAL_ENABLE_DRIVER_ZARR=ON "-DGDAL_USE_CURL=${NGIS_GDAL_HTTP}")
+    -DGDAL_ENABLE_DRIVER_ZARR=ON "-DGDAL_USE_CURL=${NGIS_GDAL_HTTP}" ${geoparquet})
 
   set(parallel)
   if(NOT DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL})

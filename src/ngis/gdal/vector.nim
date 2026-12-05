@@ -182,13 +182,23 @@ iterator layers*(dataset: Dataset): Layer =
     yield dataset.layer(index)
 
 proc createLayer*(
-    ds: Dataset, name: string, kind: OGRwkbGeometryType, srs: SpatialReference = nil
+    ds: Dataset,
+    name: string,
+    kind: OGRwkbGeometryType,
+    srs: SpatialReference = nil,
+    options: openArray[string] = [],
 ): Layer =
   validateText(name, "layer name")
+  for option in options:
+    validateText(option, "layer creation option")
+  let arguments = allocCStringArray(options)
+  defer:
+    deallocCStringArray(arguments)
   let s = if srs == nil: nil else: srs.rawHandle
-  let h = GDALDatasetCreateLayer(ds.rawHandle, name.cstring, s, kind, nil)
+  CPLErrorReset()
+  let h = GDALDatasetCreateLayer(ds.rawHandle, name.cstring, s, kind, arguments)
   if h == nil:
-    raise newException(IOError, "could not create layer: " & name)
+    raise gdalError("could not create layer: " & name)
   Layer(dataset: ds, handle: h)
 
 proc addField*(l: Layer, name: string, kind: OGRFieldType) =

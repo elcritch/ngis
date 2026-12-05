@@ -15,6 +15,9 @@ feature "static":
 feature "http":
   discard
 
+feature "geoparquet":
+  discard
+
 feature "pixie":
   requires "pixie >= 6.1.0"
 

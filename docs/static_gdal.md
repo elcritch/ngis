@@ -12,6 +12,18 @@ The bundled build includes MEM, VRT, GeoJSON, GeoTIFF/COG, PNG, JPEG, and Zarr. 
 
 For HTTP range reads and HTTP-hosted Zarr, install libcurl development files and enable `atlas install --feature=static --feature=http`. In a consuming project use `--feature=ngis.static --feature=ngis.http`. `-d:gdalStaticHttp` selects the same build with compiler switches. The HTTP archive is cached separately and can link to the installed shared libcurl. See the [remote raster guide](remote_rasters.md).
 
+## GeoParquet support
+
+Enable `static` and `geoparquet` together to include the Parquet vector driver in the automatic GDAL build.
+
+```sh
+atlas install --feature=static --feature=geoparquet
+```
+
+In a consuming project, use `--feature=ngis.static --feature=ngis.geoparquet`. The equivalent compiler switches are `-d:gdalStatic -d:gdalGeoParquet`. Add the `http` feature to the same build to read through GDAL's HTTP filesystem.
+
+Install Apache Arrow C++ and Parquet development packages with their static libraries, CMake package files, and Zstandard codec enabled. On macOS, Homebrew's `apache-arrow` package supplies them. If CMake cannot locate the packages, add their installation prefix to `CMAKE_PREFIX_PATH`. The bootstrap builds GDAL and uses the installed Arrow and Parquet archives. Codec libraries and other transitive dependencies may remain shared. For custom builds, supply the archives and their transitive libraries in `gdalStaticDeps` together with the GDAL archive and headers.
+
 ## Custom archive
 
 For additional drivers, cross-compilation, or Windows, build GDAL for your target and point the compiler at its **static** archive and matching headers. For example, on Unix:

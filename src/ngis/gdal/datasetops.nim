@@ -109,7 +109,7 @@ proc createVector*(
     driver = "MEM", path = "", options: openArray[string] = []
 ): Dataset =
   ## Creates vector data, using the in-memory driver by default.
-  createDataset(driver, path, 0, 0, bands = 0, options = options)
+  createDataset(driver, path, 0, 0, bands = 0, dataType = GDT_Unknown, options = options)
 
 proc driver*(dataset: Dataset): DriverInfo =
   ## Returns the registered driver used by this dataset.

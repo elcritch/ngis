@@ -33,10 +33,11 @@ jobs:
           create-args: >-
             -c conda-forge
             libgdal-core=3.13.3
+            libgdal-arrow-parquet=3.13.3
 
-      - name: Install dependencies with the Pixie feature
+      - name: Enable Pixie and require GeoParquet in tests
         shell: micromamba-shell {0}
-        run: atlas install --feature=pixie
+        run: atlas install --feature=pixie --feature=geoparquet
 
       - uses: actions/setup-node@v4
         with:
@@ -61,6 +62,7 @@ jobs:
         shell: micromamba-shell {0}
         run: |
           export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export GDAL_DRIVER_PATH="$CONDA_PREFIX/lib/gdalplugins"
           test "$(gdal-config --version)" = 3.13.3
           atlas-run tests
 
