@@ -2,6 +2,34 @@
 
 Use the same projected CRS, grid origin, resolution, and extent across a survey. Pass an analyte's valid measurements as `MetricSample` values in that CRS. For GPS inputs, transform coordinates first using `ngis/gdal/coordinates` and traditional GIS axis order. Compute each analyte independently to preserve its coverage.
 
+## Store and reuse raw point readings
+
+Store one row per reading and one column per analyte in a Zstandard-compressed GeoParquet file. Keep the original coordinates and CRS in the file so you can choose a projection and rerun interpolation later. Leave an analyte field unset when it has no measurement for a row.
+
+```nim
+import ngis/gdal
+
+let geographic = newSpatialReference(4326)
+let output = createGeoParquet("readings.parquet", geographic)
+let readings = output.layer(0)
+readings.addField(FieldSpec(name: "nitrate", kind: fkReal))
+let reading = readings.newFeature()
+reading.setGeometry(newPoint(33.38, 35.17))
+reading.setField("nitrate", 12.5)
+readings.add(reading)
+output.close()
+
+let input = openGeoParquet("readings.parquet")
+let projected = newSpatialReference(32636)
+let samples = input.layer(0).readMetricSamples("nitrate", projected)
+input.close()
+let model = initInterpolator(samples, maxSamples = 20_000)
+```
+
+Use longitude then latitude for geographic points. Omit the target CRS if the file already uses a metre-based projection. The reader skips missing or non-finite observations and preserves exact-position replicates for interpolation. The optional `rowGroupSize` sets the number of rows per Parquet group. To read through HTTP, pass a GDAL `/vsicurl/https://…` path when the library includes the HTTP backend.
+
+`hasGeoParquet()` checks for the GDAL Parquet driver. For a static build, enable the [`geoparquet` feature](static_gdal.md#geoparquet-support).
+
 ## Estimate and validate a surface
 
 ```nim

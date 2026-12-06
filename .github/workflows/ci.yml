@@ -33,10 +33,11 @@ jobs:
           create-args: >-
             -c conda-forge
             libgdal-core=3.13.3
+            libgdal-arrow-parquet=3.13.3
 
-      - name: Install dependencies with the Pixie feature
+      - name: Enable Pixie and require GeoParquet in tests
         shell: micromamba-shell {0}
-        run: atlas install --feature=pixie
+        run: atlas install --feature=pixie --feature=geoparquet
 
       - uses: actions/setup-node@v4
         with:
@@ -61,6 +62,7 @@ jobs:
         shell: micromamba-shell {0}
         run: |
           export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export GDAL_DRIVER_PATH="$CONDA_PREFIX/lib/gdalplugins"
           test "$(gdal-config --version)" = 3.13.3
           atlas-run tests
 
@@ -68,7 +70,8 @@ jobs:
         shell: micromamba-shell {0}
         run: |
           export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          atlas-run tests gdal_runtime -- -d:gdalRuntime
+          export GDAL_DRIVER_PATH="$CONDA_PREFIX/lib/gdalplugins"
+          atlas-run tests gdal_runtime geoparquet -- -d:gdalRuntime
 
       - name: Test standalone mapping on JavaScript
         run: atlas-run tests --backend:js ngis mapping mapprojection metricgrid localidw polygonqueries polygonindex interpolation colorscales
@@ -89,23 +92,36 @@ jobs:
       - name: Add Atlas to PATH
         run: echo "$HOME/.nimble/bin" >> "$GITHUB_PATH"
 
-      - name: Install build tools and PROJ
+      - name: Install build tools, PROJ, libcurl, and Zstandard
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y cmake ninja-build libproj-dev
+          sudo apt-get install -y cmake ninja-build libproj-dev libcurl4-openssl-dev libzstd-dev
           curl -fsSL https://raw.githubusercontent.com/nim-lang/atlas/HEAD/install.sh | bash -
 
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ngis/gdal
-          key: gdal-static-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_gdal.cmake') }}
+          path: |
+            ~/.cache/ngis/gdal/*/*/complete
+            ~/.cache/ngis/gdal/*/*/install
+          key: gdal-static-geoparquet-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/ngis/gdal/private/build_static_*.cmake') }}
 
-      - name: Build and test static GDAL
+      - name: Build and test static GDAL with GeoParquet
+        id: build_static
         run: |
-          atlas install --feature=static
-          atlas-run tests gdal_runtime surfaces
-          binary=deps/.nimcache/tests/tgdal_runtime/tgdal_runtime
+          atlas install --feature=static --feature=http --feature=geoparquet
+          atlas-run tests gdal_runtime surfaces remote_raster geoparquet -- -d:expectHttpZarr
+          binary=deps/.nimcache/tests/tgeoparquet/tgeoparquet
           nm --defined-only "$binary" | awk '$3 == "GDALVersionInfo" {found=1} END {exit !found}'
-          if readelf -d "$binary" | grep -E 'NEEDED.*libgdal'; then
+          dependencies=$(readelf -d "$binary")
+          if grep -E 'NEEDED.*lib(gdal|arrow|parquet)\.so' <<< "$dependencies"; then
             exit 1
+          fi
+          grep -E 'NEEDED.*libzstd\.so' <<< "$dependencies"
+
+      - name: Show native build logs
+        if: failure() && steps.build_static.outcome == 'failure'
+        run: |
+          cache="$HOME/.cache/ngis/gdal"
+          if [ -d "$cache" ]; then
+            find "$cache" -maxdepth 3 -type f -name '*-*.log' -print -exec tail -n 100 {} \;
           fi

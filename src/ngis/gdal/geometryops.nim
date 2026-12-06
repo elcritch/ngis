@@ -19,9 +19,13 @@ proc newGeometry*(kind: GeometryKind): Geometry =
   vector.newGeometry(nativeKind(kind))
 
 proc createLayer*(
-    dataset: Dataset, name: string, kind: GeometryKind, srs: SpatialReference = nil
+    dataset: Dataset,
+    name: string,
+    kind: GeometryKind,
+    srs: SpatialReference = nil,
+    options: openArray[string] = [],
 ): Layer =
-  vector.createLayer(dataset, name, nativeKind(kind), srs)
+  vector.createLayer(dataset, name, nativeKind(kind), srs, options)
 
 proc geometryKind*(geometry: Geometry): GeometryKind =
   ## Ignores Z and M dimensions. Unsupported geometry types raise ValueError.

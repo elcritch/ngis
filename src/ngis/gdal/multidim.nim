@@ -1,6 +1,6 @@
 ## Owning wrappers for GDAL multidimensional datasets and their objects.
-import ./api
-import ./datasets
+import std/options
+import ./[api, datasets, spatialrefs]
 import ./private/resources
 
 type
@@ -56,12 +56,23 @@ proc checked(s: string): cstring =
     raise newException(ValueError, "text contains a NUL byte")
   s.cstring
 
-proc createMultiDimDataset*(driverName = "MEM", path = ""): Dataset =
+proc creationArgs(options: openArray[string]): cstringArray =
+  for option in options:
+    discard checked(option)
+  result = allocCStringArray(options)
+
+proc createMultiDimDataset*(
+    driverName = "MEM", path = "", options: openArray[string] = []
+): Dataset =
+  ## Create a multidimensional dataset using the driver's creation options.
   GDALAllRegister()
   let driver = GDALGetDriverByName(checked(driverName))
   if driver == nil:
     raise newException(ValueError, "unknown GDAL driver: " & driverName)
-  wrapDataset(GDALCreateMultiDimensional(driver, checked(path), nil, nil))
+  let args = creationArgs(options)
+  defer:
+    deallocCStringArray(args)
+  wrapDataset(GDALCreateMultiDimensional(driver, checked(path), nil, args))
 
 proc rootGroup*(dataset: Dataset): Group =
   let h = dataset.rawHandle
@@ -107,6 +118,59 @@ proc name*(attr: Attribute): string =
 
 proc size*(dim: Dimension): uint64 =
   GDALDimensionGetSize(dim.rawHandle)
+
+proc indexingVariable*(dim: Dimension): Option[MDArray] =
+  ## Return the coordinate array for this dimension, when one is present.
+  let handle = GDALDimensionGetIndexingVariable(dim.rawHandle)
+  if handle != nil:
+    result = some(own(handle, dim.dataset))
+
+proc `indexingVariable=`*(dim: Dimension, values: MDArray) =
+  ## Associate a one-dimensional coordinate array with this dimension.
+  if GDALDimensionSetIndexingVariable(dim.rawHandle, values.rawHandle) == 0:
+    raise gdalError("could not set dimension indexing variable")
+
+proc units*(array: MDArray): string =
+  ## Read the array units. An empty string means unspecified.
+  let value = GDALMDArrayGetUnit(array.rawHandle)
+  if value != nil:
+    result = $value
+
+proc `units=`*(array: MDArray, value: string) =
+  ## Set the array's measurement units.
+  if GDALMDArraySetUnit(array.rawHandle, checked(value)) == 0:
+    raise gdalError("could not set multidimensional array units")
+
+proc noData*(array: MDArray): Option[float64] =
+  ## Return the array's numeric missing value as a double, when available.
+  var success: cint
+  let value = GDALMDArrayGetNoDataValueAsDouble(array.rawHandle, addr success)
+  if success != 0:
+    result = some(value)
+
+proc `noData=`*(array: MDArray, value: Option[float64]) =
+  ## Set or clear the array's numeric missing value through the driver.
+  let handle = array.rawHandle
+  let status =
+    if value.isSome:
+      GDALMDArraySetNoDataValueAsDouble(handle, value.get)
+    else:
+      GDALMDArraySetRawNoDataValue(handle, nil)
+  if status == 0:
+    raise gdalError("could not set multidimensional array NoData")
+
+proc spatialReference*(array: MDArray): SpatialReference =
+  ## Return an owning CRS handle. A missing CRS raises ValueError.
+  let handle = GDALMDArrayGetSpatialRef(array.rawHandle)
+  if handle == nil:
+    raise newException(ValueError, "multidimensional array has no spatial reference")
+  result = adoptSpatialReference(handle)
+
+proc `spatialReference=`*(array: MDArray, reference: SpatialReference) =
+  ## Assign a CRS without changing coordinates or array values.
+  let handle = if reference.isNil: nil else: reference.rawHandle
+  if GDALMDArraySetSpatialRef(array.rawHandle, handle) == 0:
+    raise gdalError("could not set multidimensional array spatial reference")
 
 proc createDimension*(
     group: Group, name: string, size: uint64, kind = "", direction = ""
@@ -170,8 +234,13 @@ proc compoundType*(
   )
 
 proc createArray*(
-    group: Group, name: string, dims: openArray[Dimension], typ: ExtendedDataType
+    group: Group,
+    name: string,
+    dims: openArray[Dimension],
+    typ: ExtendedDataType,
+    options: openArray[string] = [],
 ): MDArray =
+  ## Create an array using the driver's array creation options.
   var handles: seq[GDALDimensionH]
   for dim in dims:
     handles.add dim.rawHandle
@@ -180,9 +249,12 @@ proc createArray*(
       nil
     else:
       addr handles[0]
+  let args = creationArgs(options)
+  defer:
+    deallocCStringArray(args)
   own(
     GDALGroupCreateMDArray(
-      group.rawHandle, checked(name), csize_t(handles.len), data, typ.rawHandle, nil
+      group.rawHandle, checked(name), csize_t(handles.len), data, typ.rawHandle, args
     ),
     group.dataset,
   )
