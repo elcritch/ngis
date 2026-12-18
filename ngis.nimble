@@ -1,4 +1,4 @@
-version       = "0.7.0"
+version       = "0.8.0"
 author        = "elcritch"
 description   = "GIS primitives and mapping tools for Nim, with an opt-in GDAL backend."
 license       = "MIT"
